@@ -1,16 +1,21 @@
 # Integrations
 
-Step 1 ships no external service integrations. This folder is reserved for the adapters
-that will be added later, so feature code never imports a vendor SDK directly.
+Feature code never imports a vendor SDK directly; the adapters below wrap them.
+
+## Current
+
+| Integration | Where it lives | Notes |
+| --- | --- | --- |
+| Firebase (Auth, Firestore, Storage, Functions, App Check) | `src/lib/firebase.ts`, `src/services/firebase/` | Modular SDK, typed mappers, env via `VITE_FIREBASE_*` |
+| OpenRouter (AI, Step 3) | `functions/src/ai.ts` | Server-side only; secret `OPENROUTER_API_KEY`; free model only |
 
 ## Planned
 
 | Integration | Where it will live | Notes |
 | --- | --- | --- |
-| Supabase (auth, Postgres, storage) | `integrations/supabase/` | Client + typed mappers, env via `VITE_SUPABASE_*` |
 | PWA / offline | `integrations/pwa/` | `vite-plugin-pwa`, service worker, install prompt; do not cache private data |
 | Tauri (desktop) | `src-tauri/` | Uses the same relative `base` build output; replace browser storage adapters |
-| Capacitor (mobile) | `capacitor.config.ts` | Prefer hash or memory routing on native shells; test safe-area insets |
+| Capacitor (mobile) | `capacitor.config.ts` | Firebase JS SDK works in the WebView; test safe-area insets |
 
 ## Architecture constraints already respected
 

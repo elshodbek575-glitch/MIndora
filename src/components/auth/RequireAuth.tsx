@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/Misc";
 
 /**
  * Protects every workspace route.
- * When Supabase is not configured the app runs in explicit demo mode, so the
+ * When Firebase is not configured the app runs in explicit demo mode, so the
  * gate is skipped rather than showing a broken login screen.
  */
 export function RequireAuth({ children }: { children: ReactNode }) {
@@ -22,7 +22,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
             S
           </span>
           <div>
-            <p className="text-[15px] font-semibold leading-tight text-ink-900">StudentOS</p>
+            <p className="text-[15px] font-semibold leading-tight text-ink-900">Mindora</p>
             <p className="text-[10.5px] uppercase tracking-[0.12em] text-ink-400">Restoring session</p>
           </div>
         </div>

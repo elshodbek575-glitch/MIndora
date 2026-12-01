@@ -1,11 +1,9 @@
 import type { ActivityRow, TaskRow } from "@/types/database";
-import { db, todayIso, unwrap } from "./client";
+import { COLLECTIONS } from "@/types/database";
+import { createOwned, deleteOwned, getOwned, listOwned, nowIso, todayIso, updateOwned } from "./client";
 
 export async function listTasks(userId: string): Promise<TaskRow[]> {
-  return unwrap<TaskRow[]>(
-    db().from("tasks").select("*").eq("user_id", userId).order("due_date", { ascending: true }),
-    "Could not load tasks.",
-  );
+  return listOwned<TaskRow>(COLLECTIONS.tasks, userId, { orderByField: "due_date" });
 }
 
 export interface TaskInput {
@@ -19,9 +17,10 @@ export interface TaskInput {
 }
 
 export async function createTask(userId: string, input: TaskInput): Promise<TaskRow> {
-  const { data, error } = await db()
-    .from("tasks")
-    .insert({
+  const created = nowIso();
+  return createOwned(
+    COLLECTIONS.tasks,
+    {
       user_id: userId,
       title: input.title.trim(),
       description: input.description ?? "",
@@ -31,11 +30,12 @@ export async function createTask(userId: string, input: TaskInput): Promise<Task
       task_type: input.type,
       estimated_minutes: input.estimatedMinutes,
       status: "open",
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as TaskRow;
+      completed_at: null,
+      created_at: created,
+      updated_at: created,
+    },
+    "Could not create that task.",
+  );
 }
 
 export async function updateTask(
@@ -43,7 +43,7 @@ export async function updateTask(
   id: string,
   patch: Partial<TaskInput> & { completed?: boolean },
 ): Promise<TaskRow> {
-  const update: Partial<TaskRow> = {};
+  const update: Record<string, unknown> = { updated_at: nowIso() };
   if (patch.title !== undefined) update.title = patch.title.trim();
   if (patch.subjectId !== undefined) update.subject_id = patch.subjectId;
   if (patch.dueDate !== undefined) update.due_date = patch.dueDate;
@@ -53,34 +53,24 @@ export async function updateTask(
   if (patch.description !== undefined) update.description = patch.description;
   if (patch.completed !== undefined) {
     update.status = patch.completed ? "done" : "open";
-    update.completed_at = patch.completed ? new Date().toISOString() : null;
+    update.completed_at = patch.completed ? nowIso() : null;
   }
 
-  const { data, error } = await db()
-    .from("tasks")
-    .update(update)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as TaskRow;
+  await updateOwned(COLLECTIONS.tasks, id, update, "Could not update that task.");
+  const updated = await getOwned<TaskRow>(COLLECTIONS.tasks, id, userId);
+  if (!updated) throw new Error("That task no longer exists.");
+  return updated;
 }
 
-export async function deleteTask(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("tasks").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+export async function deleteTask(_userId: string, id: string): Promise<void> {
+  await deleteOwned(COLLECTIONS.tasks, id, "Could not delete that task.");
 }
 
 export async function listActivities(userId: string): Promise<ActivityRow[]> {
-  return unwrap<ActivityRow[]>(
-    db()
-      .from("activities")
-      .select("*")
-      .eq("user_id", userId)
-      .order("activity_date", { ascending: false }),
-    "Could not load activities.",
-  );
+  return listOwned<ActivityRow>(COLLECTIONS.activities, userId, {
+    orderByField: "activity_date",
+    direction: "desc",
+  });
 }
 
 export interface ActivityInput {
@@ -95,9 +85,9 @@ export interface ActivityInput {
 }
 
 export async function createActivity(userId: string, input: ActivityInput): Promise<ActivityRow> {
-  const { data, error } = await db()
-    .from("activities")
-    .insert({
+  return createOwned(
+    COLLECTIONS.activities,
+    {
       user_id: userId,
       name: input.name.trim(),
       category: input.category,
@@ -107,11 +97,10 @@ export async function createActivity(userId: string, input: ActivityInput): Prom
       activity_date: input.date || todayIso(),
       next_meeting: input.nextMeeting ?? "",
       highlight: input.highlight ?? "",
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as ActivityRow;
+      created_at: nowIso(),
+    },
+    "Could not log that activity.",
+  );
 }
 
 export async function updateActivity(
@@ -119,7 +108,7 @@ export async function updateActivity(
   id: string,
   input: Partial<ActivityInput>,
 ): Promise<ActivityRow> {
-  const patch: Partial<ActivityRow> = {};
+  const patch: Record<string, unknown> = {};
   if (input.name !== undefined) patch.name = input.name.trim();
   if (input.category !== undefined) patch.category = input.category;
   if (input.description !== undefined) patch.description = input.description.trim();
@@ -129,18 +118,12 @@ export async function updateActivity(
   if (input.nextMeeting !== undefined) patch.next_meeting = input.nextMeeting;
   if (input.highlight !== undefined) patch.highlight = input.highlight;
 
-  const { data, error } = await db()
-    .from("activities")
-    .update(patch)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as ActivityRow;
+  await updateOwned(COLLECTIONS.activities, id, patch, "Could not update that activity.");
+  const updated = await getOwned<ActivityRow>(COLLECTIONS.activities, id, userId);
+  if (!updated) throw new Error("That activity no longer exists.");
+  return updated;
 }
 
-export async function deleteActivity(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("activities").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+export async function deleteActivity(_userId: string, id: string): Promise<void> {
+  await deleteOwned(COLLECTIONS.activities, id, "Could not delete that activity.");
 }

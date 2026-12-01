@@ -15,7 +15,7 @@ import type {
   Subject,
   Task,
 } from "@/types";
-import type { WorkspaceRows } from "@/services/supabase";
+import type { WorkspaceRows } from "@/services/firebase";
 import {
   fullName,
   isoDate,
@@ -37,7 +37,7 @@ import {
   monthlyStudyFromSessions,
   termsFromAssessments,
   weeklyStudyFromSessions,
-} from "@/services/supabase/mappers";
+} from "@/services/firebase/mappers";
 
 export interface ProfileView {
   id: string;

@@ -1,6 +1,6 @@
 /**
  * Adapter between the static demo dataset and the service layer.
- * Keeping this indirection means the future Supabase client can slot in
+ * Keeping this indirection means the Firebase services can slot in
  * without components importing `@/data` directly.
  */
 export {

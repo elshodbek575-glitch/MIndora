@@ -18,7 +18,7 @@ import type {
 /* ------------------------------------------------------------------ *
  * Demo data. Everything below is local, static seed data used to make
  * the interface feel real. It is intentionally isolated from
- * presentation components so Step 2 can swap it for Supabase queries.
+ * presentation components so the Firebase workspace can supply real records.
  * ------------------------------------------------------------------ */
 
 export const studentProfile = {
@@ -589,7 +589,7 @@ export const skills: Skill[] = [
   { id: "sk3", name: "Technical Writing", category: "Communication", level: 68, target: 85, lastUpdated: "2026-11-11", note: "Case studies and lab reports." },
   { id: "sk4", name: "Public Speaking", category: "Communication", level: 86, target: 92, lastUpdated: "2026-11-21", note: "Debate competitions and assembly talks." },
   { id: "sk5", name: "Statistical Analysis", category: "Academic", level: 63, target: 80, lastUpdated: "2026-11-06", note: "Confidence intervals and regression." },
-  { id: "sk6", name: "UI Design", category: "Creative", level: 71, target: 85, lastUpdated: "2026-11-16", note: "Design system work for StudentOS." },
+  { id: "sk6", name: "UI Design", category: "Creative", level: 71, target: 85, lastUpdated: "2026-11-16", note: "Design system work for Mindora." },
   { id: "sk7", name: "Project Management", category: "Leadership", level: 77, target: 88, lastUpdated: "2026-10-29", note: "Coordinating the science fair team." },
   { id: "sk8", name: "French", category: "Languages", level: 58, target: 75, lastUpdated: "2026-11-02", note: "B1 conversation practice twice a week." },
 ];
@@ -641,13 +641,13 @@ export const projects: Project[] = [
     id: "p4",
     title: "Northbridge Lost & Found",
     summary: "A simple claim-and-collect board for the school office, built in a weekend hackathon.",
-    tags: ["Supabase", "React", "Design"],
+    tags: ["TypeScript", "React", "Design"],
     status: "Archived",
     updated: "2026-06-30",
   },
   {
     id: "p5",
-    title: "StudentOS",
+    title: "Mindora",
     summary: "An academic operating system for students: planning, study tools and insights in one place.",
     tags: ["React", "Product Design"],
     status: "In progress",

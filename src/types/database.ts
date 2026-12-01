@@ -1,7 +1,10 @@
 /**
- * Database row types mirroring supabase/migrations.
- * UI-shaped view models live in `@/types`; mapping happens in
- * `src/services/supabase/mappers.ts` so pages never see raw rows.
+ * Firestore document shapes for Mindora.
+ *
+ * Every document stores its owner in `user_id` (equal to the Firebase Auth
+ * uid) and ISO-8601 strings for timestamps, so Firestore documents map 1:1 to
+ * the existing row types. UI-shaped view models live in `@/types`; mapping
+ * happens in `src/services/firebase/mappers.ts` so pages never see raw data.
  */
 
 export type ProfileRow = {
@@ -253,44 +256,70 @@ export type PracticeResultRow = {
   created_at: string;
 }
 
-type InsertOf<Row, Required extends keyof Row> = Pick<Row, Required> &
-  Partial<Omit<Row, Required>>;
+/** Top-level Firestore collections. `users` and `userPreferences` are keyed by uid. */
+export const COLLECTIONS = {
+  users: "users",
+  subjects: "subjects",
+  assessments: "assessments",
+  studySessions: "studySessions",
+  tasks: "tasks",
+  activities: "activities",
+  goals: "goals",
+  goalMilestones: "goalMilestones",
+  notebooks: "notebooks",
+  notebookFiles: "notebookFiles",
+  libraryItems: "libraryItems",
+  skills: "skills",
+  skillLogs: "skillLogs",
+  portfolioProjects: "portfolioProjects",
+  certificates: "certificates",
+  notifications: "notifications",
+  userPreferences: "userPreferences",
+  examRevisionItems: "examRevisionItems",
+  practiceResults: "practiceResults",
+} as const;
 
-type TableDef<Row, Required extends keyof Row> = {
-  Row: Row;
-  Insert: InsertOf<Row, Required>;
-  Update: Partial<Row>;
-  Relationships: [];
-};
+/** Ordered list used by the schema/security documentation and tests. */
+export const OWNED_COLLECTIONS = [
+  COLLECTIONS.subjects,
+  COLLECTIONS.assessments,
+  COLLECTIONS.studySessions,
+  COLLECTIONS.tasks,
+  COLLECTIONS.activities,
+  COLLECTIONS.goals,
+  COLLECTIONS.goalMilestones,
+  COLLECTIONS.notebooks,
+  COLLECTIONS.notebookFiles,
+  COLLECTIONS.libraryItems,
+  COLLECTIONS.skills,
+  COLLECTIONS.skillLogs,
+  COLLECTIONS.portfolioProjects,
+  COLLECTIONS.certificates,
+  COLLECTIONS.notifications,
+  COLLECTIONS.examRevisionItems,
+  COLLECTIONS.practiceResults,
+] as const;
 
-export interface Database {
-  public: {
-    Tables: {
-      profiles: TableDef<ProfileRow, "id">;
-      subjects: TableDef<SubjectRow, "user_id" | "name">;
-      assessments: TableDef<AssessmentRow, "user_id" | "title">;
-      study_sessions: TableDef<StudySessionRow, "user_id" | "title">;
-      tasks: TableDef<TaskRow, "user_id" | "title">;
-      activities: TableDef<ActivityRow, "user_id" | "name">;
-      goals: TableDef<GoalRow, "user_id" | "title">;
-      goal_milestones: TableDef<GoalMilestoneRow, "user_id" | "goal_id" | "title">;
-      notebooks: TableDef<NotebookRow, "user_id" | "title">;
-      notebook_files: TableDef<NotebookFileRow, "user_id" | "notebook_id" | "file_name" | "file_path">;
-      library_items: TableDef<LibraryItemRow, "user_id" | "title">;
-      skills: TableDef<SkillRow, "user_id" | "name">;
-      skill_logs: TableDef<SkillLogRow, "user_id" | "description">;
-      portfolio_projects: TableDef<PortfolioProjectRow, "user_id" | "title">;
-      certificates: TableDef<CertificateRow, "user_id" | "title">;
-      notifications: TableDef<NotificationRow, "user_id" | "title">;
-      user_preferences: TableDef<UserPreferencesRow, "user_id">;
-      exam_revision_items: TableDef<ExamRevisionItemRow, "user_id" | "topic">;
-      practice_results: TableDef<PracticeResultRow, "user_id">;
-    };
-    Views: Record<string, never>;
-    Functions: Record<string, never>;
-    Enums: Record<string, never>;
-    CompositeTypes: Record<string, never>;
-  };
-}
+export type CollectionName = (typeof COLLECTIONS)[keyof typeof COLLECTIONS];
+export type OwnedCollectionName = (typeof OWNED_COLLECTIONS)[number];
 
-export type TableName = keyof Database["public"]["Tables"];
+/** Document shapes (identical field names to the former SQL rows). */
+export type UserDoc = ProfileRow;
+export type UserPreferencesDoc = UserPreferencesRow;
+export type SubjectDoc = SubjectRow;
+export type AssessmentDoc = AssessmentRow;
+export type StudySessionDoc = StudySessionRow;
+export type TaskDoc = TaskRow;
+export type ActivityDoc = ActivityRow;
+export type GoalDoc = GoalRow;
+export type GoalMilestoneDoc = GoalMilestoneRow;
+export type NotebookDoc = NotebookRow;
+export type NotebookFileDoc = NotebookFileRow;
+export type LibraryItemDoc = LibraryItemRow;
+export type SkillDoc = SkillRow;
+export type SkillLogDoc = SkillLogRow;
+export type PortfolioProjectDoc = PortfolioProjectRow;
+export type CertificateDoc = CertificateRow;
+export type NotificationDoc = NotificationRow;
+export type ExamRevisionItemDoc = ExamRevisionItemRow;
+export type PracticeResultDoc = PracticeResultRow;

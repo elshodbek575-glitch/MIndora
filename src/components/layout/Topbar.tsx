@@ -64,7 +64,7 @@ export function Topbar({ onOpenMobileNav }: { onOpenMobileNav: () => void }) {
         </div>
       </div>
 
-      <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search StudentOS" size="sm">
+      <Modal open={searchOpen} onClose={() => setSearchOpen(false)} title="Search Mindora" size="sm">
         <GlobalSearch autoFocus onNavigate={() => setSearchOpen(false)} />
         <p className="mt-3 text-[12px] text-ink-400">
           Search across your sections, subjects and demo actions. Full-text search arrives with the backend in

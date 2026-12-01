@@ -7,25 +7,27 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { demoAllowed, isSupabaseConfigured } from "@/lib/supabase";
+import { demoAllowed, isFirebaseConfigured } from "@/lib/firebase";
 import { createDemoWorkspace } from "@/services/demoWorkspace";
 import { useAuth } from "@/providers/AuthProvider";
 import { useToast } from "@/providers/ToastProvider";
 import { buildWorkspace, computeAnalytics, type WorkspaceAnalytics, type WorkspaceData } from "@/services/workspace";
-import { loadWorkspace, type WorkspaceRows } from "@/services/supabase";
-import * as academics from "@/services/supabase/academics";
-import * as plannerRepo from "@/services/supabase/planner";
-import * as goalsRepo from "@/services/supabase/goals";
-import * as studyRepo from "@/services/supabase/studyspace";
-import * as libraryRepo from "@/services/supabase/library";
-import * as growthRepo from "@/services/supabase/growth";
-import * as profileRepo from "@/services/supabase/profile";
-import type { ProfileInput } from "@/services/supabase/profile";
+import { loadWorkspace, type WorkspaceRows } from "@/services/firebase";
+import { subscribeOwned } from "@/services/firebase/client";
+import type { NotificationRow, TaskRow } from "@/types/database";
+import * as academics from "@/services/firebase/academics";
+import * as plannerRepo from "@/services/firebase/planner";
+import * as goalsRepo from "@/services/firebase/goals";
+import * as studyRepo from "@/services/firebase/studyspace";
+import * as libraryRepo from "@/services/firebase/library";
+import * as growthRepo from "@/services/firebase/growth";
+import * as profileRepo from "@/services/firebase/profile";
+import type { ProfileInput } from "@/services/firebase/profile";
 import type { Assessment, Goal, Priority, Subject, Task, TaskType } from "@/types";
 import { uid } from "@/utils/format";
 
 export type DataStatus = "loading" | "ready" | "error" | "setup";
-export type DataMode = "supabase" | "demo";
+export type DataMode = "firebase" | "demo";
 
 export interface TaskInput {
   title: string;
@@ -233,8 +235,8 @@ const StudentOsContext = createContext<StudentOsContextValue | null>(null);
 export function StudentOsProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const { toast } = useToast();
-  const configured = isSupabaseConfigured;
-  const mode: DataMode = configured ? "supabase" : "demo";
+  const configured = isFirebaseConfigured;
+  const mode: DataMode = configured ? "firebase" : "demo";
 
   const [rows, setRows] = useState<WorkspaceRows | null>(null);
   const [demoData, setDemoData] = useState<WorkspaceData | null>(() =>
@@ -280,6 +282,32 @@ export function StudentOsProvider({ children }: { children: ReactNode }) {
     }
     void load(user.id, user.email ?? "");
   }, [configured, authLoading, user, load]);
+
+  // Real-time listeners keep the planner and notification menu in sync across
+  // tabs and devices. They are scoped to the signed-in uid, like every query.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!configured || !userId) return;
+    const stopTasks = subscribeOwned<TaskRow>(
+      "tasks",
+      userId,
+      { orderByField: "due_date" },
+      (tasks) => setRows((current) => (current ? { ...current, tasks } : current)),
+      () => undefined,
+    );
+    const stopNotifications = subscribeOwned<NotificationRow>(
+      "notifications",
+      userId,
+      { orderByField: "created_at", direction: "desc", limitTo: 50 },
+      (notifications) =>
+        setRows((current) => (current ? { ...current, notifications } : current)),
+      () => undefined,
+    );
+    return () => {
+      stopTasks();
+      stopNotifications();
+    };
+  }, [configured, userId]);
 
   const data: WorkspaceData | null = rows ? buildWorkspace(rows, email) : demoData;
 
@@ -1299,7 +1327,7 @@ export function StudentOsProvider({ children }: { children: ReactNode }) {
   const uploadNotebookFile = useCallback(
     async (notebookId: string, file: File, onProgress?: (percent: number) => void) => {
       if (mode === "demo") {
-        toast("Demo mode does not upload files. Connect Supabase to store documents.", "error");
+        toast("Demo mode does not upload files. Connect Firebase to store documents.", "error");
         return false;
       }
       const userId = requireUser();
@@ -1705,7 +1733,7 @@ export function StudentOsProvider({ children }: { children: ReactNode }) {
   const uploadAvatar = useCallback(
     async (file: File) => {
       if (mode === "demo") {
-        toast("Demo mode does not upload images. Connect Supabase to store an avatar.", "error");
+        toast("Demo mode does not upload images. Connect Firebase to store an avatar.", "error");
         return false;
       }
       const userId = requireUser();

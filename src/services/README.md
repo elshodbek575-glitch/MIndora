@@ -1,22 +1,48 @@
 # Services layer
 
-This folder is the only place that should know where data comes from.
+This folder is the only place that should know where data comes from. Pages and
+components never import a backend SDK.
 
-- `api.ts` — `StudentOsRepository`, the typed contract the future backend implements.
+- `api.ts` — `StudentOsRepository`, the typed contract the data layer implements.
 - `demoSource.ts` — adapts `src/data/demoData.ts` into that contract.
+- `demoWorkspace.ts` — builds the explicit demo workspace used when Firebase is
+  not configured.
+- `workspace.ts` — assembles Firestore documents into the UI view models and
+  computes analytics. Pages only ever see these types.
+- `firebase/` — the Firebase implementation of every operation.
 
-## Step 2: Supabase
+## Firebase service structure
 
-Do **not** install or configure Supabase in Step 1. When Step 2 begins:
+| File | Responsibility |
+| --- | --- |
+| `firebase/client.ts` | Shared Firestore helpers: owner-scoped queries, CRUD, real-time listeners, error mapping |
+| `firebase/auth.ts` | Registration, login, logout, verification, password reset, account deletion |
+| `firebase/academics.ts` | Subjects, assessments, study sessions, revision items, practice results |
+| `firebase/planner.ts` | Tasks and extracurricular activities |
+| `firebase/goals.ts` | Goals and milestones |
+| `firebase/studyspace.ts` | Notebooks and notebook files (with Storage) |
+| `firebase/library.ts` | Reading library |
+| `firebase/growth.ts` | Skills, skill logs, portfolio projects, certificates |
+| `firebase/profile.ts` | Profile, preferences, notifications, account deletion helper |
+| `firebase/storage.ts` | Cloud Storage uploads, progress, download URLs, deletes |
+| `firebase/mappers.ts` | Firestore document → UI view model mapping |
+| `firebase/index.ts` | `loadWorkspace()` — one parallel round of reads |
 
-1. Add `src/services/supabase.ts` with `createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)`.
-2. Add env vars to an untracked `.env.local` (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`). Never commit keys.
-3. Implement `StudentOsRepository` with real queries and row-level security policies scoped by `auth.uid()`.
-4. Replace `demoRepository` usage with a provider that reads the repository, keeping pages unchanged.
-5. Move the mutable demo state in `providers/DemoDataProvider.tsx` to real mutations (optimistic updates + rollback).
+## Rules
 
-Suggested tables: `profiles`, `subjects`, `assessments`, `tasks`, `goals`, `goal_milestones`, `activities`, `skills`, `projects`, `certificates`, `achievements`, `library_items`, `notebooks`, `notebook_sources`, `study_sessions`, `notifications`.
+1. **Ownership first.** Every query goes through `ownedQuery(name, userId, …)`,
+   which always adds `where("user_id", "==", userId)`.
+2. **Errors are real.** Failures throw a readable `DataError`; nothing is
+   swallowed and no success is reported for a failed write.
+3. **Demo is explicit.** When Firebase is not configured, `StudentOsProvider`
+   serves `createDemoWorkspace()` and the UI banners it. Demo mutations never
+   claim to persist.
+4. **Secrets stay server-side.** AI and account deletion live in Cloud
+   Functions (`functions/`).
 
-Storage: use Supabase Storage buckets (`notebook-sources`, `avatars`) for real uploads. The StudySpace dropzone currently keeps files in browser memory only.
+## AI (Step 3)
 
-AI: any model calls must move server-side (Supabase Edge Function or a Worker). Never ship an AI API key to the browser. The canned responses in `pages/StudySpace.tsx` are placeholders.
+`aiChat` in `functions/src/ai.ts` is the only place that may call OpenRouter. It
+reads the `OPENROUTER_API_KEY` secret, defaults to the free
+`nvidia/nemotron-3-ultra-550b-a55b:free` model, and never falls back to a paid
+model. The UI does not call it yet, and no fake responses exist in the client.

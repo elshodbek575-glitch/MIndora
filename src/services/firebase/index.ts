@@ -53,7 +53,7 @@ export interface WorkspaceRows {
 }
 
 /**
- * One round of parallel queries for the whole workspace.
+ * One round of parallel Firestore reads for the whole workspace.
  * Adds no demo rows: a brand-new account legitimately loads empty arrays.
  */
 export async function loadWorkspace(userId: string): Promise<WorkspaceRows> {
@@ -99,7 +99,7 @@ export async function loadWorkspace(userId: string): Promise<WorkspaceRows> {
     academics.listPracticeResults(userId),
   ]);
 
-  // Signed URLs are best-effort: a storage policy problem must not blank the app.
+  // Download URLs are best-effort: a Storage rules problem must not blank the app.
   const signedUrls = await studyRepo.notebookSignedUrls(notebookFiles).catch(() => ({}));
 
   return {

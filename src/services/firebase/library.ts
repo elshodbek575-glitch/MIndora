@@ -1,11 +1,12 @@
 import type { LibraryItemRow } from "@/types/database";
-import { db, unwrap } from "./client";
+import { COLLECTIONS } from "@/types/database";
+import { createOwned, deleteOwned, getOwned, listOwned, nowIso, updateOwned } from "./client";
 
 export async function listLibrary(userId: string): Promise<LibraryItemRow[]> {
-  return unwrap<LibraryItemRow[]>(
-    db().from("library_items").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
-    "Could not load your library.",
-  );
+  return listOwned<LibraryItemRow>(COLLECTIONS.libraryItems, userId, {
+    orderByField: "created_at",
+    direction: "desc",
+  });
 }
 
 export interface LibraryInput {
@@ -21,24 +22,26 @@ export async function createLibraryItem(
   userId: string,
   input: LibraryInput,
 ): Promise<LibraryItemRow> {
-  const { data, error } = await db()
-    .from("library_items")
-    .insert({
+  const created = nowIso();
+  return createOwned(
+    COLLECTIONS.libraryItems,
+    {
       user_id: userId,
       title: input.title.trim(),
       author: input.author.trim() || "Unknown author",
       item_type: input.type,
       category: input.category.trim() || "General",
       total_pages: input.pages ?? null,
+      cover_url: null,
       description: input.description ?? "",
       progress: 0,
       current_page: 0,
       status: "unread",
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as LibraryItemRow;
+      created_at: created,
+      updated_at: created,
+    },
+    "Could not add that library item.",
+  );
 }
 
 export async function updateLibraryItem(
@@ -46,7 +49,10 @@ export async function updateLibraryItem(
   id: string,
   input: Partial<LibraryInput> & { progress?: number },
 ): Promise<LibraryItemRow> {
-  const patch: Partial<LibraryItemRow> = {};
+  const existing = await getOwned<LibraryItemRow>(COLLECTIONS.libraryItems, id, userId);
+  if (!existing) throw new Error("That library item no longer exists.");
+
+  const patch: Record<string, unknown> = { updated_at: nowIso() };
   if (input.title !== undefined) patch.title = input.title.trim();
   if (input.author !== undefined) patch.author = input.author.trim();
   if (input.type !== undefined) patch.item_type = input.type;
@@ -58,28 +64,16 @@ export async function updateLibraryItem(
     const progress = Math.max(0, Math.min(100, Math.round(input.progress)));
     patch.progress = progress;
     patch.status = progress >= 100 ? "finished" : progress > 0 ? "reading" : "unread";
-    const current = await db()
-      .from("library_items")
-      .select("total_pages")
-      .eq("id", id)
-      .eq("user_id", userId)
-      .single();
-    const total = current.data?.total_pages ?? null;
+    const total = input.pages ?? existing.total_pages ?? null;
     if (total) patch.current_page = Math.round((progress / 100) * total);
   }
 
-  const { data, error } = await db()
-    .from("library_items")
-    .update(patch)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as LibraryItemRow;
+  await updateOwned(COLLECTIONS.libraryItems, id, patch, "Could not update that library item.");
+  const updated = await getOwned<LibraryItemRow>(COLLECTIONS.libraryItems, id, userId);
+  if (!updated) throw new Error("That library item no longer exists.");
+  return updated;
 }
 
-export async function deleteLibraryItem(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("library_items").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+export async function deleteLibraryItem(_userId: string, id: string): Promise<void> {
+  await deleteOwned(COLLECTIONS.libraryItems, id, "Could not delete that library item.");
 }

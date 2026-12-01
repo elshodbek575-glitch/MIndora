@@ -19,7 +19,7 @@ function Brand({ collapsed }: { collapsed: boolean }) {
       {!collapsed ? (
         <div className="min-w-0">
           <p className="truncate text-[15px] font-semibold leading-5 tracking-[-0.01em] text-white">
-            StudentOS
+            Mindora
           </p>
           <p className="whitespace-nowrap text-[10px] font-medium uppercase tracking-[0.1em] text-slate-500">
             Academic OS

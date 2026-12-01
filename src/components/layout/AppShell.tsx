@@ -4,6 +4,7 @@ import { MailWarning } from "lucide-react";
 import { DataBoundary, DemoModeBanner } from "@/components/ui/States";
 import { useAuth } from "@/providers/AuthProvider";
 import { useStudentOs } from "@/providers/StudentOsProvider";
+import { useToast } from "@/providers/ToastProvider";
 import { cn } from "@/utils/cn";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -13,7 +14,8 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { pathname } = useLocation();
   const { mode } = useStudentOs();
-  const { configured, emailVerified } = useAuth();
+  const { configured, emailVerified, refreshVerification } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
     setMobileOpen(false);
@@ -50,8 +52,23 @@ export function AppShell() {
             <div className="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-[12px] text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/[0.08] dark:text-amber-200">
               <MailWarning className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               <p className="flex-1 leading-5">
-                Your email is not confirmed yet. Some accounts require confirmation before saving data.
+                Your email is not confirmed yet. Verify it to secure your account and enable password recovery.
               </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  const verified = await refreshVerification();
+                  toast(
+                    verified
+                      ? "Email verified. Thanks!"
+                      : "Still unverified — open the link in your inbox first.",
+                    verified ? "success" : "error",
+                  );
+                }}
+                className="shrink-0 font-semibold underline-offset-2 hover:underline"
+              >
+                I've verified
+              </button>
               <Link to="/settings" className="shrink-0 font-semibold underline-offset-2 hover:underline">
                 Resend
               </Link>
@@ -64,12 +81,12 @@ export function AppShell() {
           </div>
           <footer className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-line pt-4 text-[11.5px] text-ink-400 sm:flex-row sm:items-center">
             <p>
-              StudentOS v0.2 · {mode === "supabase" ? "Supabase workspace" : "Demo workspace (not saved)"}
+              Mindora v0.2 · {mode === "firebase" ? "Firebase workspace" : "Demo workspace (not saved)"}
             </p>
             <p>
-              {mode === "supabase"
-                ? "Private rows protected by row-level security"
-                : "Connect Supabase in Setup to save real data"}
+              {mode === "firebase"
+                ? "Private records protected by Firebase Security Rules"
+                : "Connect Firebase in Setup to save real data"}
             </p>
           </footer>
         </main>

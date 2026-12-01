@@ -10,3 +10,15 @@ dist-ssr
 .vite
 *.tsbuildinfo
 /freebuff-sites-build/
+
+# Firebase
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+firestore-debug.log
+ui-debug.log
+functions/lib/
+functions/node_modules/
+*-firebase-adminsdk-*.json
+serviceAccountKey.json
+firebase-service-account*.json

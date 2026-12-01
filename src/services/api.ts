@@ -1,9 +1,9 @@
 /**
- * Service boundary for StudentOS.
+ * Service boundary for Mindora.
  *
  * Everything the UI needs from a data source is described here as a typed
  * interface. Step 1 ships a demo implementation that resolves against the
- * local seed data. Step 2 adds `supabase.ts` implementing the same contract,
+ * local seed data. `services/firebase` implements the same contract,
  * so pages can switch without touching presentation code.
  */
 import {

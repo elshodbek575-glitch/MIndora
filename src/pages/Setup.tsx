@@ -1,39 +1,39 @@
-import { CheckCircle2, Database, HardDrive, KeyRound, ShieldCheck, Terminal } from "lucide-react";
+import { CheckCircle2, Cloud, Database, HardDrive, KeyRound, ShieldCheck } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { PageHeader } from "@/components/ui/Misc";
-import { isSupabaseConfigured, supabaseConfig } from "@/lib/supabase";
+import { firebaseConfigStatus, isFirebaseConfigured } from "@/lib/firebase";
 
 const steps = [
   {
-    icon: KeyRound,
-    title: "1. Add environment variables",
-    body: "Copy .env.example to .env and paste your project URL and anon/publishable key from Supabase → Project Settings → API. Restart the dev server afterwards.",
-    code: "VITE_SUPABASE_URL=https://<project>.supabase.co\nVITE_SUPABASE_ANON_KEY=<anon-or-publishable-key>",
+    icon: Cloud,
+    title: "1. Create the Firebase project",
+    body: "In the Firebase console create a project, then add a Web app (</> icon). Copy the firebaseConfig values into .env using the VITE_FIREBASE_* names. Restart the dev server afterwards.",
+    code: "VITE_FIREBASE_API_KEY=…\nVITE_FIREBASE_AUTH_DOMAIN=<project>.firebaseapp.com\nVITE_FIREBASE_PROJECT_ID=<project>\nVITE_FIREBASE_STORAGE_BUCKET=<project>.appspot.com\nVITE_FIREBASE_MESSAGING_SENDER_ID=…\nVITE_FIREBASE_APP_ID=…",
   },
   {
-    icon: Terminal,
-    title: "2. Apply the migrations",
-    body: "Run the SQL files in supabase/migrations in order, either with the Supabase CLI or by pasting them into the SQL editor.",
-    code: "supabase link --project-ref <ref>\nsupabase db push",
+    icon: KeyRound,
+    title: "2. Enable Authentication",
+    body: "Authentication → Sign-in method → enable Email/Password. Keep “Email link (passwordless)” off. Set the authorised domains and customise the verification/reset email templates.",
+    code: "Authentication → Sign-in method → Email/Password: Enabled\nAuthentication → Settings → Authorized domains: localhost, <your-domain>",
   },
   {
     icon: Database,
-    title: "3. Create the tables and policies",
-    body: "The migrations create all 19 tables, updated_at triggers, goal progress triggers, RLS policies and the new-user bootstrap trigger. Do not skip 0002_rls_policies.sql — without it every table is closed.",
-    code: "20261126000100_initial_schema.sql\n20261126000200_rls_policies.sql\n20261126000300_storage.sql",
+    title: "3. Deploy Firestore + Security Rules",
+    body: "Create the Cloud Firestore database in production mode (or use the emulator locally), then deploy the rules and composite indexes from this repository.",
+    code: "firebase login\nfirebase use <project-id>\nfirebase deploy --only firestore",
   },
   {
     icon: HardDrive,
-    title: "4. Storage",
-    body: "The storage migration creates four buckets: notebooks (private), certificates (private), avatars (public) and portfolio (public). Paths are always {user_id}/… and policies enforce that prefix.",
-    code: "notebooks · certificates · avatars · portfolio",
+    title: "4. Deploy Storage rules and Cloud Functions",
+    body: "Enable Storage, then deploy the storage rules and the Cloud Functions used for account deletion, notifications and AI requests.",
+    code: "firebase deploy --only storage,functions\nfirebase functions:secrets:set OPENROUTER_API_KEY",
   },
   {
     icon: ShieldCheck,
-    title: "5. Auth settings",
-    body: "Enable Email provider. For local testing you can turn off “Confirm email”; for production keep it on and set your Site URL plus redirect URLs to the deployed origin.",
-    code: "Authentication → Providers → Email\nAuthentication → URL Configuration",
+    title: "5. App Check (recommended)",
+    body: "Register a reCAPTCHA v3 site key in App Check, add VITE_FIREBASE_APP_CHECK_SITE_KEY, deploy the App Check enforcement for Firestore, Storage and Functions.",
+    code: "VITE_FIREBASE_APP_CHECK_SITE_KEY=<recaptcha-v3-site-key>",
   },
 ];
 
@@ -42,11 +42,11 @@ export function SetupPage() {
     <>
       <PageHeader
         eyebrow="Backend setup"
-        title="Connect your Supabase project"
-        description="StudentOS is designed to run on Supabase. Until credentials are present the app stays in a clearly labelled demo mode and never pretends to save data."
+        title="Connect your Firebase project"
+        description="Mindora runs on Firebase Authentication, Cloud Firestore, Cloud Storage and Cloud Functions. Until credentials are present the app stays in a clearly labelled demo mode and never pretends to save data."
         actions={
-          <Badge tone={isSupabaseConfigured ? "success" : "warning"} className="normal-case tracking-normal">
-            {isSupabaseConfigured ? "Configured" : "Not configured"}
+          <Badge tone={isFirebaseConfigured ? "success" : "warning"} className="normal-case tracking-normal">
+            {isFirebaseConfigured ? "Configured" : "Not configured"}
           </Badge>
         }
       />
@@ -76,21 +76,33 @@ export function SetupPage() {
             <CardHeader title="Current configuration" description="Read at build time from Vite env vars." />
             <div className="space-y-3 p-5 text-[12px]">
               <div className="flex items-start justify-between gap-3">
-                <span className="text-ink-400">Project URL</span>
+                <span className="text-ink-400">Project ID</span>
                 <span className="max-w-[60%] truncate text-right font-medium text-ink-800">
-                  {supabaseConfig.url || "Not set"}
+                  {firebaseConfigStatus.projectId || "Not set"}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-3">
-                <span className="text-ink-400">Anon key</span>
+                <span className="text-ink-400">Web API key</span>
                 <span className="font-medium text-ink-800">
-                  {supabaseConfig.key ? `Present (${supabaseConfig.key.slice(0, 6)}…)` : "Not set"}
+                  {firebaseConfigStatus.apiKeyPresent ? "Present" : "Not set"}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-ink-400">Storage bucket</span>
+                <span className="max-w-[60%] truncate text-right font-medium text-ink-800">
+                  {firebaseConfigStatus.storageBucket || "Not set"}
+                </span>
+              </div>
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-ink-400">App Check</span>
+                <span className="font-medium text-ink-800">
+                  {firebaseConfigStatus.appCheck ? "Enabled" : "Not configured"}
                 </span>
               </div>
               <div className="flex items-start justify-between gap-3">
                 <span className="text-ink-400">Status</span>
-                <span className={isSupabaseConfigured ? "font-medium text-emerald-600" : "font-medium text-amber-600"}>
-                  {isSupabaseConfigured ? "Ready" : supabaseConfig.issue}
+                <span className={isFirebaseConfigured ? "font-medium text-emerald-600" : "font-medium text-amber-600"}>
+                  {isFirebaseConfigured ? "Ready" : firebaseConfigStatus.issue}
                 </span>
               </div>
             </div>
@@ -100,10 +112,11 @@ export function SetupPage() {
             <CardHeader title="Security notes" description="What protects your data." />
             <ul className="space-y-2.5 p-5 text-[12px] leading-5 text-ink-600">
               {[
-                "RLS is enabled on every table; policies compare auth.uid() with the row owner.",
-                "The browser only ever receives the anon key. Never put a service-role key in .env.",
-                "Storage paths are prefixed with the user id and enforced by bucket policies.",
-                "Notebook and certificate files are private and opened with short-lived signed URLs.",
+                "Security Rules compare request.auth.uid with the document's user_id on every read and write.",
+                "The browser only ships public web config. Never put a service-account key in .env.",
+                "Storage paths start with the user id and are enforced by storage.rules.",
+                "Notebook and certificate files are private and opened with tokenised download URLs.",
+                "App Check adds an attestation token to Firestore, Storage and Functions traffic.",
               ].map((item) => (
                 <li key={item} className="flex gap-2">
                   <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
@@ -117,8 +130,8 @@ export function SetupPage() {
             <div className="p-5">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-400">Documentation</p>
               <p className="mt-2 text-[12.5px] leading-5 text-ink-600">
-                Full instructions live in SUPABASE_SETUP.md, DATABASE_SCHEMA.md, BACKEND_ARCHITECTURE.md and
-                ENVIRONMENT_VARIABLES.md at the project root.
+                Full instructions live in FIREBASE_SETUP.md, FIREBASE_DATABASE_SCHEMA.md, FIREBASE_SECURITY.md,
+                FIREBASE_STORAGE.md, FIREBASE_FUNCTIONS.md and FIREBASE_ENVIRONMENT.md at the project root.
               </p>
             </div>
           </Card>

@@ -1,0 +1,76 @@
+rules_version = '2';
+
+/**
+ * Mindora Cloud Storage Security Rules.
+ *
+ * Every object lives under `{bucket}/{uid}/…`, so a signed-in student can only
+ * read or write their own files. Size and content-type limits mirror
+ * `src/services/firebase/storage.ts`; the rules are the enforcement point.
+ */
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isUser(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    function isImage() {
+      return request.resource.contentType.matches('image/(png|jpeg|webp)');
+    }
+
+    function isDocument() {
+      return request.resource.contentType == 'application/pdf'
+        || request.resource.contentType == 'application/msword'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        || request.resource.contentType == 'application/vnd.ms-powerpoint'
+        || request.resource.contentType == 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        || request.resource.contentType == 'text/plain'
+        || request.resource.contentType == 'text/markdown';
+    }
+
+    function isCertificate() {
+      return isImage() || request.resource.contentType == 'application/pdf';
+    }
+
+    // Avatars: private to the owner, images only, max 2 MB.
+    match /avatars/{userId}/{fileName} {
+      allow read: if isUser(userId);
+      allow create, update: if isUser(userId)
+        && isImage()
+        && request.resource.size < 2 * 1024 * 1024;
+      allow delete: if isUser(userId);
+    }
+
+    // Portfolio images: private to the owner, images only, max 5 MB.
+    match /portfolio/{userId}/{fileName} {
+      allow read: if isUser(userId);
+      allow create, update: if isUser(userId)
+        && isImage()
+        && request.resource.size < 5 * 1024 * 1024;
+      allow delete: if isUser(userId);
+    }
+
+    // Notebook documents/PDFs/slides, max 25 MB.
+    match /notebooks/{userId}/{notebookId}/{fileName} {
+      allow read: if isUser(userId);
+      allow create, update: if isUser(userId)
+        && isDocument()
+        && request.resource.size < 25 * 1024 * 1024;
+      allow delete: if isUser(userId);
+    }
+
+    // Certificates: PDF or image, max 10 MB.
+    match /certificates/{userId}/{fileName} {
+      allow read: if isUser(userId);
+      allow create, update: if isUser(userId)
+        && isCertificate()
+        && request.resource.size < 10 * 1024 * 1024;
+      allow delete: if isUser(userId);
+    }
+
+    // Nothing outside the known buckets is readable or writable.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

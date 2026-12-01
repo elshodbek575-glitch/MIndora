@@ -179,7 +179,7 @@ export function InsightsPage() {
         <CardHeader title="How this works" description="Transparency about the numbers on this page." />
         <div className="grid grid-cols-1 gap-4 p-5 sm:grid-cols-3">
           {[
-                            { title: mode === "supabase" ? "Live records" : "Demo dataset", detail: mode === "supabase" ? "Charts are calculated from your Supabase records: subjects, assessments, study sessions and milestones." : "Charts read from the local sample dataset because Supabase is not configured." },
+                            { title: mode === "firebase" ? "Live records" : "Demo dataset", detail: mode === "firebase" ? "Charts are calculated from your Firebase records: subjects, assessments, study sessions and milestones." : "Charts read from the local sample dataset because Firebase is not configured." },
             { title: "Goal progress", detail: "Progress is recalculated from completed milestones by a database trigger, not typed in by hand." },
             { title: "Empty states", detail: "Missing data shows an explanation instead of a fabricated percentage." },
           ].map((entry) => (

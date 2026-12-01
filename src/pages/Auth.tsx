@@ -27,7 +27,9 @@ export function AuthPage() {
   const [needsVerification, setNeedsVerification] = useState(false);
 
   if (!configured) return <Navigate to="/" replace />;
-  if (session && !recoveryMode && mode !== "update") return <Navigate to="/" replace />;
+  if (session && !recoveryMode && mode !== "update" && !needsVerification) {
+    return <Navigate to="/" replace />;
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -73,7 +75,7 @@ export function AuthPage() {
     mode === "signin"
       ? "Welcome back"
       : mode === "signup"
-        ? "Create your StudentOS account"
+        ? "Create your Mindora account"
         : mode === "forgot"
           ? "Reset your password"
           : "Choose a new password";
@@ -105,7 +107,7 @@ export function AuthPage() {
             S
           </span>
           <div>
-            <p className="text-[15px] font-semibold leading-tight text-ink-900">StudentOS</p>
+            <p className="text-[15px] font-semibold leading-tight text-ink-900">Mindora</p>
             <p className="text-[10.5px] uppercase tracking-[0.12em] text-ink-400">Academic workspace</p>
           </div>
         </div>
@@ -260,11 +262,11 @@ export function AuthPage() {
         </div>
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-ink-400">
-          <ShieldCheck className="h-3.5 w-3.5" /> Data is protected by row-level security
+          <ShieldCheck className="h-3.5 w-3.5" /> Data is protected by Firebase Security Rules
         </p>
         <p className="mt-1 text-center text-[11px] text-ink-400">
           <Link to="/" className="hover:text-ink-700">
-            StudentOS
+            Mindora
           </Link>{" "}
           · account data is private to you
         </p>

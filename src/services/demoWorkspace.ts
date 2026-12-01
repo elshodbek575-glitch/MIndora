@@ -21,8 +21,8 @@ import type { ProfileView, SkillLogEntry, WorkspaceData } from "@/services/works
 /**
  * Explicit demo workspace.
  *
- * It is only used when Supabase is not configured (or demo mode is enabled and
- * the user chooses it). It never writes to Supabase and is labelled as demo in
+ * It is only used when Firebase is not configured (or demo mode is enabled and
+ * the user chooses it). It never writes to Firebase and is labelled as demo in
  * the UI; real accounts start empty and are never seeded with these rows.
  */
 export function createDemoWorkspace(): WorkspaceData {

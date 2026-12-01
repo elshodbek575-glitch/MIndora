@@ -21,15 +21,16 @@ export function DemoModeBanner({ className }: { className?: string }) {
       <div className="min-w-0 flex-1">
         <p className="text-[12.5px] font-semibold">Demo mode — nothing here is saved to a database</p>
         <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800/80 dark:text-amber-200/70">
-          Supabase is not configured, so StudentOS is showing sample records. Changes reset on reload. Add
-          credentials to <code className="font-mono">.env</code> to use real accounts and storage.
+          Firebase is not configured, so Mindora is showing sample records. Changes reset on reload and no
+          files are uploaded. Add your VITE_FIREBASE_* values to <code className="font-mono">.env</code> to use
+          real accounts, Firestore and Cloud Storage.
         </p>
       </div>
       <Link
         to="/setup"
         className="shrink-0 rounded-lg border border-amber-300 bg-white/70 px-2.5 py-1 text-[11.5px] font-semibold text-amber-900 transition hover:bg-white dark:border-amber-500/30 dark:bg-transparent dark:text-amber-200"
       >
-        Connect Supabase
+        Connect Firebase
       </Link>
     </div>
   );
@@ -87,8 +88,9 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry: () 
           </Link>
         </div>
         <p className="mt-3 max-w-md text-[11px] leading-4 text-ink-400">
-          If this is a new project, confirm the migrations in <code className="font-mono">supabase/migrations</code>{" "}
-          have been applied.
+          If this is a new project, confirm that <code className="font-mono">firestore.rules</code>,{" "}
+          <code className="font-mono">storage.rules</code> and <code className="font-mono">firestore.indexes.json</code>{" "}
+          have been deployed to your Firebase project.
         </p>
       </div>
     </Card>
@@ -110,6 +112,11 @@ export function DataBoundary({ children }: { children: ReactNode }) {
     return <ErrorState message={error ?? "Unknown error"} onRetry={() => void refresh()} />;
   }
 
+  // Demo mode disabled and Firebase missing: explain how to connect it.
+  if (status === "setup") {
+    return <SetupNotice />;
+  }
+
   return <>{children}</>;
 }
 
@@ -120,18 +127,22 @@ export function SetupNotice() {
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-300">
           <Database className="h-5 w-5" />
         </span>
-        <h1 className="mt-3 text-[18px] font-semibold text-ink-900">Connect Supabase to continue</h1>
+        <h1 className="mt-3 text-[18px] font-semibold text-ink-900">Connect Firebase to continue</h1>
         <p className="mt-1.5 text-[13px] leading-6 text-ink-500">
-          StudentOS needs a Supabase project for accounts and data. Add these values to{" "}
+          Mindora needs a Firebase project for accounts, Firestore and Cloud Storage. Add these values to{" "}
           <code className="font-mono">.env</code>, then restart the dev server.
         </p>
         <pre className="mt-4 overflow-x-auto rounded-lg bg-navy-900 p-4 text-[12px] leading-6 text-slate-200">
-{`VITE_SUPABASE_URL=https://<project>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-or-publishable-key>`}
+{`VITE_FIREBASE_API_KEY=<web-api-key>
+VITE_FIREBASE_AUTH_DOMAIN=<project>.firebaseapp.com
+VITE_FIREBASE_PROJECT_ID=<project>
+VITE_FIREBASE_STORAGE_BUCKET=<project>.appspot.com
+VITE_FIREBASE_MESSAGING_SENDER_ID=<sender-id>
+VITE_FIREBASE_APP_ID=<web-app-id>`}
         </pre>
         <p className="mt-3 flex items-start gap-2 text-[11.5px] leading-5 text-ink-400">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Never use a service-role key in the frontend. Access is enforced by Row Level Security.
+          Never put a service-account key in the frontend. Access is enforced by Firebase Security Rules.
         </p>
         <Link
           to="/setup"

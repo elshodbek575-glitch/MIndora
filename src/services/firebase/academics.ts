@@ -5,7 +5,17 @@ import type {
   StudySessionRow,
   SubjectRow,
 } from "@/types/database";
-import { db, todayIso, unwrap } from "./client";
+import { COLLECTIONS } from "@/types/database";
+import {
+  createOwned,
+  deleteDocuments,
+  deleteOwned,
+  getOwned,
+  listOwned,
+  nowIso,
+  todayIso,
+  updateOwned,
+} from "./client";
 
 export interface SubjectInput {
   name: string;
@@ -31,16 +41,14 @@ export interface AssessmentInput {
 }
 
 export async function listSubjects(userId: string): Promise<SubjectRow[]> {
-  return unwrap<SubjectRow[]>(
-    db().from("subjects").select("*").eq("user_id", userId).order("name"),
-    "Could not load subjects.",
-  );
+  return listOwned<SubjectRow>(COLLECTIONS.subjects, userId, { orderByField: "name" });
 }
 
 export async function createSubject(userId: string, input: SubjectInput): Promise<SubjectRow> {
-  const { data, error } = await db()
-    .from("subjects")
-    .insert({
+  const created = nowIso();
+  return createOwned(
+    COLLECTIONS.subjects,
+    {
       user_id: userId,
       name: input.name.trim(),
       color: input.color,
@@ -49,11 +57,11 @@ export async function createSubject(userId: string, input: SubjectInput): Promis
       target_grade: input.targetGrade,
       code: input.code.trim(),
       credits: input.credits,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as SubjectRow;
+      created_at: created,
+      updated_at: created,
+    },
+    "Could not create that subject.",
+  );
 }
 
 export async function updateSubject(
@@ -61,7 +69,7 @@ export async function updateSubject(
   id: string,
   input: Partial<SubjectInput>,
 ): Promise<SubjectRow> {
-  const patch: Partial<SubjectRow> = {};
+  const patch: Record<string, unknown> = { updated_at: nowIso() };
   if (input.name !== undefined) patch.name = input.name.trim();
   if (input.color !== undefined) patch.color = input.color;
   if (input.description !== undefined) patch.description = input.description.trim();
@@ -70,36 +78,66 @@ export async function updateSubject(
   if (input.code !== undefined) patch.code = input.code.trim();
   if (input.credits !== undefined) patch.credits = input.credits;
 
-  const { data, error } = await db()
-    .from("subjects")
-    .update(patch)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as SubjectRow;
+  await updateOwned(COLLECTIONS.subjects, id, patch, "Could not update that subject.");
+  const updated = await getOwned<SubjectRow>(COLLECTIONS.subjects, id, userId);
+  if (!updated) throw new Error("That subject no longer exists.");
+  return updated;
 }
 
+/**
+ * Removes a subject and repairs the relationships the SQL schema used to
+ * cascade: assessments belong to the subject, everything else is unassigned.
+ */
 export async function deleteSubject(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("subjects").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+  const [assessments, sessions, notebooks, revision, practice] = await Promise.all([
+    listOwned<AssessmentRow>(COLLECTIONS.assessments, userId, {
+      filters: [{ field: "subject_id", value: id }],
+    }),
+    listOwned<StudySessionRow>(COLLECTIONS.studySessions, userId, {
+      filters: [{ field: "subject_id", value: id }],
+    }),
+    listOwned<{ id: string }>(COLLECTIONS.notebooks, userId, {
+      filters: [{ field: "subject_id", value: id }],
+    }),
+    listOwned<ExamRevisionItemRow>(COLLECTIONS.examRevisionItems, userId, {
+      filters: [{ field: "subject_id", value: id }],
+    }),
+    listOwned<PracticeResultRow>(COLLECTIONS.practiceResults, userId, {
+      filters: [{ field: "subject_id", value: id }],
+    }),
+  ]);
+
+  await Promise.all([
+    deleteDocuments(COLLECTIONS.assessments, assessments.map((row) => row.id), "Could not remove that subject."),
+    ...sessions.map((row) =>
+      updateOwned(COLLECTIONS.studySessions, row.id, { subject_id: null }, "Could not remove that subject."),
+    ),
+    ...notebooks.map((row) =>
+      updateOwned(COLLECTIONS.notebooks, row.id, { subject_id: null }, "Could not remove that subject."),
+    ),
+    ...revision.map((row) =>
+      updateOwned(COLLECTIONS.examRevisionItems, row.id, { subject_id: null }, "Could not remove that subject."),
+    ),
+    ...practice.map((row) =>
+      updateOwned(COLLECTIONS.practiceResults, row.id, { subject_id: null }, "Could not remove that subject."),
+    ),
+  ]);
+
+  await deleteOwned(COLLECTIONS.subjects, id, "Could not delete that subject.");
 }
 
 export async function listAssessments(userId: string): Promise<AssessmentRow[]> {
-  return unwrap<AssessmentRow[]>(
-    db().from("assessments").select("*").eq("user_id", userId).order("due_date", { ascending: true }),
-    "Could not load assessments.",
-  );
+  return listOwned<AssessmentRow>(COLLECTIONS.assessments, userId, { orderByField: "due_date" });
 }
 
 export async function createAssessment(
   userId: string,
   input: AssessmentInput,
 ): Promise<AssessmentRow> {
-  const { data, error } = await db()
-    .from("assessments")
-    .insert({
+  const created = nowIso();
+  return createOwned(
+    COLLECTIONS.assessments,
+    {
       user_id: userId,
       subject_id: input.subjectId,
       title: input.title.trim(),
@@ -112,11 +150,11 @@ export async function createAssessment(
       maximum_score: input.maximumScore ?? 100,
       room: input.room ?? "",
       notes: input.notes ?? "",
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as AssessmentRow;
+      created_at: created,
+      updated_at: created,
+    },
+    "Could not create that assessment.",
+  );
 }
 
 export async function updateAssessment(
@@ -124,7 +162,7 @@ export async function updateAssessment(
   id: string,
   input: Partial<AssessmentInput>,
 ): Promise<AssessmentRow> {
-  const patch: Partial<AssessmentRow> = {};
+  const patch: Record<string, unknown> = { updated_at: nowIso() };
   if (input.title !== undefined) patch.title = input.title.trim();
   if (input.subjectId !== undefined) patch.subject_id = input.subjectId;
   if (input.type !== undefined) patch.assessment_type = input.type;
@@ -139,32 +177,41 @@ export async function updateAssessment(
   if (input.room !== undefined) patch.room = input.room;
   if (input.notes !== undefined) patch.notes = input.notes;
 
-  const { data, error } = await db()
-    .from("assessments")
-    .update(patch)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as AssessmentRow;
+  await updateOwned(COLLECTIONS.assessments, id, patch, "Could not update that assessment.");
+  const updated = await getOwned<AssessmentRow>(COLLECTIONS.assessments, id, userId);
+  if (!updated) throw new Error("That assessment no longer exists.");
+  return updated;
 }
 
 export async function deleteAssessment(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("assessments").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+  const [revision, practice] = await Promise.all([
+    listOwned<ExamRevisionItemRow>(COLLECTIONS.examRevisionItems, userId, {
+      filters: [{ field: "assessment_id", value: id }],
+    }),
+    listOwned<PracticeResultRow>(COLLECTIONS.practiceResults, userId, {
+      filters: [{ field: "assessment_id", value: id }],
+    }),
+  ]);
+
+  await Promise.all([
+    deleteDocuments(
+      COLLECTIONS.examRevisionItems,
+      revision.map((row) => row.id),
+      "Could not delete that assessment.",
+    ),
+    ...practice.map((row) =>
+      updateOwned(COLLECTIONS.practiceResults, row.id, { assessment_id: null }, "Could not delete that assessment."),
+    ),
+  ]);
+  await deleteOwned(COLLECTIONS.assessments, id, "Could not delete that assessment.");
 }
 
 export async function listStudySessions(userId: string): Promise<StudySessionRow[]> {
-  return unwrap<StudySessionRow[]>(
-    db()
-      .from("study_sessions")
-      .select("*")
-      .eq("user_id", userId)
-      .order("session_date", { ascending: false })
-      .limit(400),
-    "Could not load study sessions.",
-  );
+  return listOwned<StudySessionRow>(COLLECTIONS.studySessions, userId, {
+    orderByField: "session_date",
+    direction: "desc",
+    limitTo: 400,
+  });
 }
 
 export interface StudySessionInput {
@@ -183,9 +230,9 @@ export async function createStudySession(
   userId: string,
   input: StudySessionInput,
 ): Promise<StudySessionRow> {
-  const { data, error } = await db()
-    .from("study_sessions")
-    .insert({
+  return createOwned(
+    COLLECTIONS.studySessions,
+    {
       user_id: userId,
       title: input.title.trim(),
       subject_id: input.subjectId,
@@ -196,43 +243,42 @@ export async function createStudySession(
       session_type: input.type,
       focus_rating: input.focusRating ?? null,
       notes: input.notes ?? "",
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as StudySessionRow;
+      created_at: nowIso(),
+    },
+    "Could not log that study session.",
+  );
 }
 
-export async function deleteStudySession(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("study_sessions").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+export async function deleteStudySession(_userId: string, id: string): Promise<void> {
+  await deleteOwned(COLLECTIONS.studySessions, id, "Could not delete that study session.");
 }
 
 export async function listRevisionItems(userId: string): Promise<ExamRevisionItemRow[]> {
-  return unwrap<ExamRevisionItemRow[]>(
-    db().from("exam_revision_items").select("*").eq("user_id", userId).order("created_at"),
-    "Could not load revision topics.",
-  );
+  return listOwned<ExamRevisionItemRow>(COLLECTIONS.examRevisionItems, userId, {
+    orderByField: "created_at",
+  });
 }
 
 export async function createRevisionItem(
   userId: string,
   input: { topic: string; assessmentId: string | null; subjectId: string | null; confidence: string },
 ): Promise<ExamRevisionItemRow> {
-  const { data, error } = await db()
-    .from("exam_revision_items")
-    .insert({
+  const created = nowIso();
+  return createOwned(
+    COLLECTIONS.examRevisionItems,
+    {
       user_id: userId,
       topic: input.topic.trim(),
       assessment_id: input.assessmentId,
       subject_id: input.subjectId,
       confidence_level: input.confidence,
       is_completed: false,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as ExamRevisionItemRow;
+      notes: "",
+      created_at: created,
+      updated_at: created,
+    },
+    "Could not add that revision topic.",
+  );
 }
 
 export async function updateRevisionItem(
@@ -240,24 +286,19 @@ export async function updateRevisionItem(
   id: string,
   patch: { isCompleted?: boolean; confidence?: "low" | "medium" | "high"; notes?: string },
 ): Promise<ExamRevisionItemRow> {
-  const update: Partial<ExamRevisionItemRow> = {};
+  const update: Record<string, unknown> = { updated_at: nowIso() };
   if (patch.isCompleted !== undefined) update.is_completed = patch.isCompleted;
   if (patch.confidence !== undefined) update.confidence_level = patch.confidence;
   if (patch.notes !== undefined) update.notes = patch.notes;
-  const { data, error } = await db()
-    .from("exam_revision_items")
-    .update(update)
-    .eq("id", id)
-    .eq("user_id", userId)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as ExamRevisionItemRow;
+
+  await updateOwned(COLLECTIONS.examRevisionItems, id, update, "Could not update that revision topic.");
+  const updated = await getOwned<ExamRevisionItemRow>(COLLECTIONS.examRevisionItems, id, userId);
+  if (!updated) throw new Error("That revision topic no longer exists.");
+  return updated;
 }
 
-export async function deleteRevisionItem(userId: string, id: string): Promise<void> {
-  const { error } = await db().from("exam_revision_items").delete().eq("id", id).eq("user_id", userId);
-  if (error) throw new Error(error.message);
+export async function deleteRevisionItem(_userId: string, id: string): Promise<void> {
+  await deleteOwned(COLLECTIONS.examRevisionItems, id, "Could not delete that revision topic.");
 }
 
 export async function savePracticeResult(
@@ -271,9 +312,9 @@ export async function savePracticeResult(
     assessmentId: string | null;
   },
 ): Promise<PracticeResultRow> {
-  const { data, error } = await db()
-    .from("practice_results")
-    .insert({
+  return createOwned(
+    COLLECTIONS.practiceResults,
+    {
       user_id: userId,
       title: input.title,
       score: input.score,
@@ -281,21 +322,17 @@ export async function savePracticeResult(
       duration_seconds: input.durationSeconds,
       subject_id: input.subjectId,
       assessment_id: input.assessmentId,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
-  return data as PracticeResultRow;
+      taken_at: nowIso(),
+      created_at: nowIso(),
+    },
+    "Could not save that practice result.",
+  );
 }
 
 export async function listPracticeResults(userId: string): Promise<PracticeResultRow[]> {
-  return unwrap<PracticeResultRow[]>(
-    db()
-      .from("practice_results")
-      .select("*")
-      .eq("user_id", userId)
-      .order("taken_at", { ascending: false })
-      .limit(50),
-    "Could not load practice results.",
-  );
+  return listOwned<PracticeResultRow>(COLLECTIONS.practiceResults, userId, {
+    orderByField: "taken_at",
+    direction: "desc",
+    limitTo: 50,
+  });
 }

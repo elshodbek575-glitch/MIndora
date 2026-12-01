@@ -173,7 +173,7 @@ export function GlobalSearch({
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search subjects, pages, actions…"
-          aria-label="Search StudentOS"
+          aria-label="Search Mindora"
           role="combobox"
           aria-expanded={open}
           aria-controls="global-search-results"

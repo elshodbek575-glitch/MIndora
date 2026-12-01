@@ -167,7 +167,7 @@ export function StudySpacePage() {
   const handleUpload = async (files: FileList | null) => {
     if (!files || !activeNotebook || !files.length) return;
     if (mode === "demo") {
-      toast("Demo mode does not upload files. Connect Supabase in Setup to store documents.", "error");
+      toast("Demo mode does not upload files. Connect Firebase in Setup to store documents.", "error");
       return;
     }
     setUploadPercent(0);
@@ -267,7 +267,7 @@ export function StudySpacePage() {
           </p>
           <p className="mt-0.5 text-[11.5px] leading-5 text-amber-800/80 dark:text-amber-200/70">
             Responses are hard-coded examples. No language model, embeddings or file processing are connected. Documents
-            are stored privately in Supabase Storage when the backend is configured.
+            are stored privately in Cloud Storage for Firebase when the backend is configured.
           </p>
         </div>
         <Badge tone="warning" className="shrink-0">Demo mode</Badge>

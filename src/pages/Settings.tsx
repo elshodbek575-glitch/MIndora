@@ -196,7 +196,7 @@ export function SettingsPage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "studentos-export.json";
+    link.download = "mindora-export.json";
     link.click();
     URL.revokeObjectURL(url);
     toast("Workspace exported as JSON.");
@@ -212,15 +212,15 @@ export function SettingsPage() {
     <>
       <PageHeader
         eyebrow="Settings"
-        title="Make StudentOS yours"
+        title="Make Mindora yours"
         description={
-          mode === "supabase"
-            ? "Profile, appearance, notifications, privacy and account. Changes are saved to Supabase."
+          mode === "firebase"
+            ? "Profile, appearance, notifications, privacy and account. Changes are saved to Firebase."
             : "Profile, appearance, notifications, privacy and account. Demo mode resets on reload."
         }
         actions={
-          <Badge tone={mode === "supabase" ? "success" : "warning"} className="normal-case tracking-normal">
-            {mode === "supabase" ? "Connected" : "Demo mode"}
+          <Badge tone={mode === "firebase" ? "success" : "warning"} className="normal-case tracking-normal">
+            {mode === "firebase" ? "Connected" : "Demo mode"}
           </Badge>
         }
       />
@@ -258,7 +258,7 @@ export function SettingsPage() {
                     Change photo
                   </Button>
                   <p className="mt-1.5 text-[11px] text-ink-400">
-                    {mode === "supabase" ? "PNG, JPG or WebP up to 2 MB." : "Requires Supabase Storage."}
+                    {mode === "firebase" ? "PNG, JPG or WebP up to 2 MB." : "Requires Firebase Storage."}
                   </p>
                   <input
                     ref={fileRef}
@@ -318,7 +318,7 @@ export function SettingsPage() {
                     {busy ? "Saving…" : "Save profile"}
                   </Button>
                   <span className="text-[11px] text-ink-400">
-                    {mode === "supabase" ? "Saved to your profile row." : "Demo mode — not persisted."}
+                    {mode === "firebase" ? "Saved to your Firestore profile." : "Demo mode — not persisted."}
                   </span>
                 </div>
               </form>
@@ -388,7 +388,7 @@ export function SettingsPage() {
                 </p>
               </Section>
 
-              <Section title="Design system" description="The palette used across StudentOS.">
+              <Section title="Design system" description="The palette used across Mindora.">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <p className="mb-2 text-[11.5px] font-medium text-ink-500">Accent</p>
@@ -417,7 +417,7 @@ export function SettingsPage() {
           {tab === "notifications" ? (
             <Section
               title="Notifications"
-              description="Choose what StudentOS tells you about."
+              description="Choose what Mindora tells you about."
               action={<Bell className="h-4 w-4 text-ink-400" />}
             >
               <div className="divide-y divide-line">
@@ -447,7 +447,7 @@ export function SettingsPage() {
                 />
                 <Toggle
                   label="Product updates"
-                  description="Occasional news about new StudentOS features."
+                  description="Occasional news about new Mindora features."
                   checked={notifications.product}
                   onChange={(next) => setNotifications((current) => ({ ...current, product: next }))}
                 />
@@ -485,7 +485,7 @@ export function SettingsPage() {
                 />
               </div>
               <p className="mt-3 rounded-lg bg-surface-muted px-3 py-2 text-[11px] leading-5 text-ink-400">
-                Preferences are stored with your account. StudentOS does not send email or push messages yet; these
+                Preferences are stored with your account. Mindora does not send email or push messages yet; these
                 settings describe what future notifications should respect.
               </p>
             </Section>
@@ -503,7 +503,7 @@ export function SettingsPage() {
                   />
                   <Toggle
                     label="Share anonymous analytics"
-                    description="Help improve StudentOS with aggregated study patterns."
+                    description="Help improve Mindora with aggregated study patterns."
                     checked={privacy.shareAnalytics}
                     onChange={(next) => setPrivacy((current) => ({ ...current, shareAnalytics: next }))}
                   />
@@ -569,7 +569,7 @@ export function SettingsPage() {
                     { label: "Email", value: profile?.email || "—" },
                     { label: "Email verified", value: emailVerified ? "Yes" : "No" },
                     { label: "Member since", value: profile?.joined || "—" },
-                    { label: "Data mode", value: mode === "supabase" ? "Supabase" : "Local demo" },
+                    { label: "Data mode", value: mode === "firebase" ? "Firebase" : "Local demo" },
                   ].map((entry) => (
                     <div key={entry.label} className="rounded-lg border border-line px-3 py-2.5">
                       <p className="text-[11px] uppercase tracking-wide text-ink-400">{entry.label}</p>
@@ -628,8 +628,8 @@ export function SettingsPage() {
                 <p className="font-semibold text-ink-700">Backend status</p>
                 <p className="mt-1">
                   {configured
-                    ? "Connected to Supabase. Row-level security limits every query to your own records."
-                    : "Supabase is not configured. Add credentials and apply the migrations in supabase/migrations to enable accounts, storage and persistence."}
+                    ? "Connected to Firebase. Security Rules limit every read and write to your own records."
+                    : "Firebase is not configured. Add your VITE_FIREBASE_* values and deploy the Firebase config to enable accounts, storage and persistence."}
                 </p>
               </div>
             </>
@@ -638,7 +638,7 @@ export function SettingsPage() {
 
         <div className="space-y-4">
           <Card>
-            <CardHeader title="Account summary" description={mode === "supabase" ? "Signed in" : "Demo profile"} />
+            <CardHeader title="Account summary" description={mode === "firebase" ? "Signed in" : "Demo profile"} />
             <div className="p-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-navy-900 text-[13px] font-semibold text-white">
@@ -654,7 +654,7 @@ export function SettingsPage() {
                   ["Programme", form.program || "Not set"],
                   ["School", form.schoolName || "Not set"],
                   ["Theme", themeOptions.find((option) => option.id === theme)?.label ?? "System"],
-                  ["Data mode", mode === "supabase" ? "Supabase" : "Local demo"],
+                  ["Data mode", mode === "firebase" ? "Firebase" : "Local demo"],
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-3">
                     <dt className="text-ink-400">{label}</dt>
@@ -673,13 +673,13 @@ export function SettingsPage() {
                 Step 2 · Backend integration
               </p>
               <p className="mt-1 text-[11.5px] leading-5 text-ink-500">
-                {mode === "supabase"
-                  ? "Accounts, CRUD, storage and RLS are wired. AI study tools remain a labelled demo."
-                  : "Running on sample data because Supabase credentials are absent. Nothing is persisted."}
+                {mode === "firebase"
+                  ? "Accounts, CRUD, storage and Security Rules are wired. AI study tools remain a labelled demo."
+                  : "Running on sample data because Firebase credentials are absent. Nothing is persisted."}
               </p>
               <div className="mt-3">
-                <Badge tone={mode === "supabase" ? "success" : "warning"} className="normal-case tracking-normal">
-                  {mode === "supabase" ? "Connected" : "Setup required"}
+                <Badge tone={mode === "firebase" ? "success" : "warning"} className="normal-case tracking-normal">
+                  {mode === "firebase" ? "Connected" : "Setup required"}
                 </Badge>
               </div>
             </div>
@@ -691,7 +691,7 @@ export function SettingsPage() {
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
         title="Delete account?"
-        description="This permanently removes your account and all StudentOS records."
+        description="This permanently removes your account and all Mindora records."
         size="sm"
         footer={
           <>
